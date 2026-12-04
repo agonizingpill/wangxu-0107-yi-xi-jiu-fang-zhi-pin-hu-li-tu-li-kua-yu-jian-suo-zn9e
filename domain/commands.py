@@ -1,5 +1,5 @@
 """The shared CLI and HTTP operation names for the conservation intake ledger."""
-from domain import care_rules, glossary, intakes, packets, retrieval
+from domain import care_rules, glossary, intakes, labels, packets, retrieval
 
 READ = {"admin", "operator", "viewer"}
 WORK = {"admin", "operator"}
@@ -26,6 +26,11 @@ OPERATIONS = {
     "lookup.choose": (retrieval.select, WORK),
     "lookup.view": (retrieval.detail, READ),
     "lookup.quote": (retrieval.source_quote, READ),
+    "label.plan": (labels.register, WORK),
+    "label.transcribe": (labels.transcribe, WORK),
+    "label.view": (labels.view, READ),
+    "label.lookup": (labels.lookup, WORK),
+    "label.result": (labels.result, READ),
     "packet.issue": (packets.issue, SUPERVISE),
     "packet.view": (packets.read, READ),
     "packet.verify": (packets.check_digest, READ),
@@ -34,7 +39,10 @@ OPERATIONS = {
     "packet.summary": (packets.summary, READ),
 }
 
-NO_REPLAY = {name for name in OPERATIONS if name.split(".")[0] in {"lookup", "packet", "care"}}
+NO_REPLAY = (
+    {name for name in OPERATIONS if name.split(".")[0] in {"lookup", "packet", "care"}}
+    | {"label.view", "label.lookup", "label.result"}
+)
 
 
 def worker_once(conn):

@@ -1,5 +1,5 @@
 """Seed original sample label vocabulary and a small synthetic intake."""
-from domain import care_rules, packets, retrieval
+from domain import care_rules, labels, packets, retrieval
 from domain.contracts import packed
 
 SCOPE = {"jurisdiction": "harbor", "source_language": "zh", "target_language": "en"}
@@ -56,5 +56,23 @@ def demo(conn):
     evidence = packets.issue(
         conn, {"lookup": query["lookup"], "packet": "DEMO-AIR-EVIDENCE", "requested_for": "布料护理桌查阅"}, "admin",
     )
-    return {"lookup": query, "evidence": evidence,
+    plan = labels.register(
+        conn, {"label": "DEMO-LABEL", "accession": ACCESSION, "target_language": "en", "shards": [1, 2]}, "operator",
+    )
+    pending = labels.lookup(
+        conn, {"label": "DEMO-LABEL", "result": "DEMO-LABEL-PENDING", "expected_revision": 1}, "operator",
+    )
+    labels.transcribe(
+        conn, {"label": "DEMO-LABEL", "shard_no": 2, "version": 1, "text": "shade air", "source_ref": "DEMO-SLIP-2"},
+        "operator",
+    )
+    labels.transcribe(
+        conn, {"label": "DEMO-LABEL", "shard_no": 1, "version": 1, "text": "阴处通风", "source_ref": "DEMO-SLIP-1"},
+        "operator",
+    )
+    combined = labels.lookup(
+        conn, {"label": "DEMO-LABEL", "result": "DEMO-LABEL-COMBINED", "expected_revision": 3}, "operator",
+    )
+    return {"lookup": query, "evidence": evidence, "label_plan": plan,
+            "label_before_collection": pending, "label_combined": combined,
             "separate_item_condition": care_rules.review(conn, {"accession": ACCESSION, "action": "rinse"}, "admin")}

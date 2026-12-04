@@ -29,18 +29,20 @@ def statements(path):
 def initialize(conn):
     schema = DOMAIN / "schema.sql"
     migrations = sorted((DOMAIN / "migrations").glob("*.sql"))
+    stages = [("schema:domain", schema), *((f"schema:{path.name}", path) for path in migrations)]
     known = conn.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='service_metadata'"
     ).fetchone()
-    if known and not migrations and conn.execute(
-        "SELECT 1 FROM service_metadata WHERE name='schema:domain'"
-    ).fetchone():
+    if known and all(
+        conn.execute("SELECT 1 FROM service_metadata WHERE name=?", (key,)).fetchone()
+        for key, path in stages if path.is_file()
+    ):
         return
     conn.execute("BEGIN IMMEDIATE")
     try:
         for sql in statements(BASE / "runtime" / "schema.sql"):
             conn.execute(sql)
-        for key, path in [("schema:domain", schema), *((f"schema:{p.name}", p) for p in migrations)]:
+        for key, path in stages:
             if not path.is_file() or conn.execute(
                 "SELECT 1 FROM service_metadata WHERE name=?", (key,),
             ).fetchone():
